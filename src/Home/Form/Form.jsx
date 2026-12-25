@@ -1,643 +1,683 @@
-import { useState } from "react";
+import { useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
+import {
+  CheckCircleIcon,
+  ExclamationCircleIcon,
+  PaperAirplaneIcon,
+} from '@heroicons/react/24/outline';
 
-function Form() {
+const PROGRAM_OPTIONS = [
+  { value: 'Diploma', id: 'program-diploma' },
+  { value: 'Bachelors Degree', id: 'program-bachelors' },
+  { value: 'Masters Degree', id: 'program-masters' },
+  { value: 'Medical', id: 'program-medical' },
+  { value: 'Engineering', id: 'program-engineering' },
+];
 
-  const [loading, setloading] = useState(false)
-  const [successMessage, setSuccessMessage] = useState("");
-  const [failureMessage, setFailureMessage] = useState("");
-  const [selectedOption, setSelectedOption] = useState("");
-  const [formErrors, setFormErrors] = useState({});
-  const [formData, setFormData] = useState({
-    name: "",
-    phoneNumber: "",
-    email: "",
-    dateOfBirth: "",
-    twelfthStatus: "NA",
-    twelfthPercentage: "",
-    twelfthStream: "",
-    tenthResult: "pass",
-    gender: "", // add gender to formData
-    isPostgraduate: "no",
-    ugCollege: "", // Added ugCollege state
-    ugBranch: "",
-    ugPercentage: "", // Added ugPercentage state
-    selectedOption: "",
-  });
+const INITIAL_FORM_DATA = {
+  name: '',
+  phoneNumber: '',
+  email: '',
+  dateOfBirth: '',
+  address: '',
+  twelfthStatus: 'NA',
+  twelfthPercentage: '',
+  twelfthStream: '',
+  tenthResult: 'pass',
+  gender: '',
+  ugCollege: '',
+  ugBranch: '',
+  ugPercentage: '',
+  selectedOption: '',
+};
 
-  const renderUGFields = () => {
-    if (
-      selectedOption === "Bachelors Degree" ||
-      selectedOption === "Medical" ||
-      selectedOption === "Engineering"
-    ) {
-      return (
-        <div>
-          <div>
-            <div>
-              <label
-                htmlFor="12th-stream"
-                className="block text-sm font-semibold leading-6  text-black"
-              >
-                12th Stream
-              </label>
-              <div className="mt-2.5">
-                <input
-                  type="text"
-                  name="twelfthStream"
-                  id="12th-stream"
-                  value={formData.twelfthStream}
-                  onChange={handleInputChange}
-                  className=" block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-                />
-              </div>
-              {formErrors.twelfthStream && (
-                <p className="text-red-500 text-sm">
-                  {formErrors.twelfthStream}
-                </p>
-              )}
-            </div>
-            <div>
-              <label
-                htmlFor="12th-percentage"
-                className="block text-sm font-semibold leading-6  text-black"
-              >
-                12th Percentage
-              </label>
-              <div className="mt-2.5">
-                <input
-                  type="number"
-                  name="twelfthPercentage"
-                  id="12th-percentage"
-                  value={formData.twelfthPercentage}
-                  onChange={handleInputChange}
-                  className=" block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-                />
-              </div>
-              {formErrors.twelfthPercentage && (
-                <p className="text-red-500 text-sm">
-                  {formErrors.twelfthPercentage}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      );
-    } else if (selectedOption === "Masters Degree") {
-      return (
-        <div className="gap-2">
-          <label
-            htmlFor="ugCollege"
-            className="mt-5 block text-sm font-semibold leading-6 text-black"
-          >
-            Undergraduate College:
-          </label>
-          <input
-            type="text"
-            name="ugCollege"
-            id="ugCollege"
-            value={formData.ugCollege}
-            onChange={handleInputChange}
-            className="block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-          />
+const API_ENDPOINT = 'https://backend-futureway.vercel.app/submitForm';
 
-          <label
-            htmlFor="ugBranch"
-            className="mt-5 block text-sm font-semibold leading-6 text-black"
-          >
-            Undergraduate Stream:
-          </label>
-          <input
-            type="text"
-            name="ugBranch"
-            id="ugBranch"
-            value={formData.ugBranch}
-            onChange={handleInputChange}
-            className="block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-          />
+function getMaxDateOfBirth() {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - 10);
+  return date.toISOString().split('T')[0];
+}
 
-          <label
-            htmlFor="ugPercentage"
-            className="mt-5 block text-sm font-semibold leading-6 text-black"
-          >
-            Undergraduate Percentage:
-          </label>
-          <input
-            type="number"
-            name="ugPercentage"
-            id="ugPercentage"
-            value={formData.ugPercentage}
-            onChange={handleInputChange}
-            className="block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-          />
-        </div>
-      );
-    } else if (selectedOption === "Diploma") {
-      return (
-        <div>
-          <label
-            htmlFor="10th-result"
-            className="block text-sm font-semibold leading-6  text-black"
-          >
-            10th Result (Pass/Fail)
-          </label>
-          <div className="mt-2.5">
-            <select
-              id="10th-result"
-              name="tenthResult"
-              value={formData.tenthResult}
-              onChange={handleInputChange}
-              className=" block w-full rounded-md border-0 bg-transparent bg-none px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm"
-            >
-              <option value="pass">Pass</option>
-              <option value="fail">Fail</option>
-            </select>
-            {formErrors.tenthResult && (
-              <p className="text-red-500 text-sm">{formErrors.tenthResult}</p>
-            )}
-          </div>
+function validatePercentage(value) {
+  if (!value.trim()) return 'Percentage is required.';
+  const num = Number(value);
+  if (Number.isNaN(num) || num < 0 || num > 100) {
+    return 'Enter a valid percentage between 0 and 100.';
+  }
+  return '';
+}
 
-          <div>
-            <label
-              htmlFor="12th-status"
-              className="block text-sm font-semibold leading-6  text-black"
-            >
-              12th Status
-            </label>
-            <div className="mt-2.5">
-              <select
-                id="12th-status"
-                name="twelfthStatus"
-                value={formData.twelfthStatus}
-                onChange={handleInputChange}
-                className=" block w-full rounded-md border-0 bg-transparent bg-none px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm"
-              >
-                <option value="NA">NA</option>
-                <option value="pass">Pass</option>
-                <option value="fail">Fail</option>
-              </select>
-            </div>
-          </div>
+function validateFormData(data) {
+  const errors = {};
+  const nameRegex = /^[A-Za-z][A-Za-z\s.'-]*$/;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-        </div>
-      );
-    } else {
-      return null;
+  if (!data.name.trim()) {
+    errors.name = 'Full name is required.';
+  } else if (!nameRegex.test(data.name.trim())) {
+    errors.name = 'Name should only contain letters, spaces, and punctuation.';
+  }
+
+  if (!data.phoneNumber.trim()) {
+    errors.phoneNumber = 'Contact number is required.';
+  } else if (!/^\d{10}$/.test(data.phoneNumber)) {
+    errors.phoneNumber = 'Enter a valid 10-digit phone number.';
+  }
+
+  if (!data.email.trim()) {
+    errors.email = 'Email address is required.';
+  } else if (!emailRegex.test(data.email.trim())) {
+    errors.email = 'Enter a valid email address.';
+  }
+
+  if (!data.dateOfBirth) {
+    errors.dateOfBirth = 'Date of birth is required.';
+  }
+
+  if (!data.gender) {
+    errors.gender = 'Please select your gender.';
+  }
+
+  if (!data.address.trim()) {
+    errors.address = 'Address is required.';
+  }
+
+  if (!data.selectedOption) {
+    errors.selectedOption = 'Please select the program you are looking for.';
+  }
+
+  if (
+    data.selectedOption === 'Bachelors Degree' ||
+    data.selectedOption === 'Medical' ||
+    data.selectedOption === 'Engineering'
+  ) {
+    if (!data.twelfthStream.trim()) {
+      errors.twelfthStream = '12th stream is required.';
     }
-  };
+    const pctError = validatePercentage(data.twelfthPercentage);
+    if (pctError) {
+      errors.twelfthPercentage = pctError;
+    }
+  } else if (data.selectedOption === 'Masters Degree') {
+    if (!data.ugCollege.trim()) {
+      errors.ugCollege = 'Undergraduate college is required.';
+    }
+    if (!data.ugBranch.trim()) {
+      errors.ugBranch = 'Undergraduate stream is required.';
+    }
+    const pctError = validatePercentage(data.ugPercentage);
+    if (pctError) {
+      errors.ugPercentage = pctError;
+    }
+  }
 
+  return errors;
+}
+
+const inputBaseClass =
+  'block w-full rounded-xl border px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted/60 transition-colors focus:bg-white focus:outline-none focus:ring-2 sm:text-base';
+
+function getInputClass(hasError, surfaceClass = 'bg-sand-cream/40') {
+  return `${inputBaseClass} ${surfaceClass} ${
+    hasError
+      ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+      : 'border-sand-border hover:border-bronze focus:border-bronze-dark focus:ring-sand'
+  }`;
+}
+
+function Form({ preselectedProgram }) {
+  const [loading, setLoading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
+
+  useEffect(() => {
+    if (preselectedProgram) {
+      setFormData((prev) => ({
+        ...prev,
+        selectedOption: preselectedProgram,
+      }));
+      setFormErrors((prev) => {
+        if (!prev.selectedOption) return prev;
+        const next = { ...prev };
+        delete next.selectedOption;
+        return next;
+      });
+    }
+  }, [preselectedProgram]);
+
+  const clearFieldError = (name) => {
+    setFormErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
 
-    // Enforce numeric input for specific fields
-    if (
-      ["phoneNumber"].includes(name)
-    ) {
-      // Allow only numeric values
-      const numericValue = value.replace(/\D/g, ""); // Remove non-numeric characters
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: numericValue,
-      }));
-    } else {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: value,
-      }));
+    if (name === 'phoneNumber') {
+      const numericValue = value.replace(/\D/g, '').slice(0, 10);
+      setFormData((prev) => ({ ...prev, [name]: numericValue }));
+      clearFieldError(name);
+      return;
     }
-    // Handle specific changes for twelthwthstatus
-    if (name === "twelfthStatus") {
-      // Ensure the value is one of the allowed options
-      if (["NA", "pass", "fail"].includes(value)) {
-        setFormData((prevData) => ({
-          ...prevData,
-          [name]: value,
-        }));
+
+    if (name === 'twelfthPercentage' || name === 'ugPercentage') {
+      if (value === '' || /^\d{0,3}(\.\d{0,2})?$/.test(value)) {
+        const numeric = Number(value);
+        if (value === '' || numeric <= 100) {
+          setFormData((prev) => ({ ...prev, [name]: value }));
+          clearFieldError(name);
+        }
       }
+      return;
     }
-    // Enforce length limit for specific fields
-    if (["twelfthPercentage"].includes(name)) {
-      // Limit the length to 2 characters
-      const limitedValue = value.slice(0, 2);
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: limitedValue,
-      }));
+
+    if (name === 'twelfthStatus' && !['NA', 'pass', 'fail'].includes(value)) {
+      return;
     }
+
+    if (name === 'tenthResult' && !['pass', 'fail'].includes(value)) {
+      return;
+    }
+
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    clearFieldError(name);
   };
 
-  const validateForm = () => {
-    const newErrors = {};
-    Object.keys(formData).forEach((field) => {
-      if (!formData[field]) {
-        newErrors[field] = "This field is required";
-      }
-    });
-    setFormErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const validate = () => {
-    const errors = {};
-    const regex = /^[A-Za-z\s]+$/;
-
-    if (!formData.name) {
-      errors.name = "Name is required!";
-    } else if (!regex.test(formData.name)) {
-      errors.name = "Name should only contain characters and space!";
-    }
-
-    if (!formData.dateOfBirth) {
-      errors.dateOfBirth = "Date of Birth is required!";
-    }
-
-    if (!formData.gender) {
-      errors.gender = "Gender is required!";
-    }
-
-    // Validation for email
-    const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (formData.email && !regexEmail.test(formData.email)) {
-      errors.email = "Invalid email address!";
-    }
-
-    // Validation for percentage (assuming it should be a number between 0 and 100)
-    const regexPercentage = /^\d{2}$/;
-
-    if (
-      formData.twelfthPercentage &&
-      !regexPercentage.test(formData.twelfthPercentage) &&
-      formData.twelfthPercentage !== ""
-    ) {
-      errors.twelfthPercentage = "Invalid percentage!";
-    }
-
-    return errors;
+  const handleOptionChange = (value) => {
+    setFormData((prev) => ({ ...prev, selectedOption: value }));
+    clearFieldError('selectedOption');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const validationErrors = await validate(); // Wait for validation
-    setFormErrors(validate());
+    setStatusMessage(null);
+
+    const validationErrors = validateFormData(formData);
+    setFormErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) {
-      console.error("Validation errors:", validationErrors);
+      setStatusMessage({
+        type: 'error',
+        text: 'Please review the highlighted fields and try again.',
+      });
       return;
     }
 
     try {
-      setloading(true);
-      const response = await fetch(
-        "https://backend-futureway.vercel.app/submitForm",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
-        }
-      );
+      setLoading(true);
+      const response = await fetch(API_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          address: formData.address.trim(),
+          twelfthStream: formData.twelfthStream.trim(),
+          ugCollege: formData.ugCollege.trim(),
+          ugBranch: formData.ugBranch.trim(),
+        }),
+      });
 
       if (response.ok) {
-        // Handle success, e.g., show a success message
-        console.log("Mail Sent successfully");
-        setloading(false);
-        alert("Mail Sent successfully")
-        setSuccessMessage("Mail sent successfully");
-        setFailureMessage(""); // Clear failure message if any
-        // Clear form data
-        setFormData({
-          name: "",
-          phoneNumber: "",
-          email: "",
-          dateOfBirth: "",
-          address: "",
-          twelfthStatus: "",
-          twelfthPercentage: "",
-          gender: "",
-          selectedOption: "",
-          tenthResult: "pass",
+        setStatusMessage({
+          type: 'success',
+          text: 'Thank you! Your inquiry has been sent successfully. Our counselors will contact you shortly.',
         });
+        setFormData(INITIAL_FORM_DATA);
+        setFormErrors({});
       } else {
-        // Handle errors, e.g., show an error message
-        console.error("Some error occurred");
-        alert("Some error occurred")
-        setSuccessMessage(""); // Clear success message if any
-        setFailureMessage("Failed");
+        setStatusMessage({
+          type: 'error',
+          text: 'We could not send your inquiry right now. Please try again in a moment.',
+        });
       }
-    } catch (error) {
-      console.error("Error submitting form", error);
-      setSuccessMessage(""); // Clear success message if any
-      setFailureMessage("Error sending");
+    } catch {
+      setStatusMessage({
+        type: 'error',
+        text: 'Network error while sending your message. Please check your connection and try again.',
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleOptionChange = (e) => {
-    setSelectedOption(e.target.value);
-    setFormData((prevData) => ({
-      ...prevData,
-      selectedOption: e.target.value,
-    }));
-  };
-
-
-  return (
-    <div className="isolate px-6 py-24 sm:py-32 lg:px-8">
-      <p className=" text-center text-[#8A826D] font-bold">
-        Your future journey begins with a simple message.
-      </p>
-      <form
-        onSubmit={handleSubmit}
-        action="#"
-        method="POST"
-        className="mx-auto mt-16 max-w-xl sm:mt-20 border border-1 border-[#8A826D] p-8 rounded-2xl"
-      >
-        <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
+  const renderConditionalFields = () => {
+    if (
+      formData.selectedOption === 'Bachelors Degree' ||
+      formData.selectedOption === 'Medical' ||
+      formData.selectedOption === 'Engineering'
+    ) {
+      return (
+        <div className="mt-6 grid grid-cols-1 gap-5 rounded-2xl bg-sand-light/60 p-5 ring-1 ring-sand-border sm:grid-cols-2">
           <div>
             <label
-              htmlFor="name"
-              className="block text-sm font-semibold leading-6  text-black"
+              htmlFor="twelfthStream"
+              className="block text-sm font-semibold text-ink"
             >
-              Fullname
+              12th Stream <span className="text-red-500">*</span>
             </label>
-            <div className="mt-2.5">
-              <input
-                type="text"
-                name="name"
-                id="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                className=" block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-              />
-            </div>
-            {formErrors.name && (
-              <p className="text-red-500 text-sm">{formErrors.name}</p>
+            <input
+              type="text"
+              name="twelfthStream"
+              id="twelfthStream"
+              placeholder="e.g. Science, Commerce"
+              value={formData.twelfthStream}
+              onChange={handleInputChange}
+              className={`mt-1.5 ${getInputClass(formErrors.twelfthStream, 'bg-white')}`}
+            />
+            {formErrors.twelfthStream && (
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.twelfthStream}</p>
             )}
           </div>
 
           <div>
             <label
-              htmlFor="phoneNumber"
-              className="block text-sm font-semibold leading-6  text-black"
+              htmlFor="twelfthPercentage"
+              className="block text-sm font-semibold text-ink"
             >
-              Contact Number
+              12th Percentage <span className="text-red-500">*</span>
             </label>
-            <div className="relative mt-2.5">
+            <input
+              type="text"
+              inputMode="decimal"
+              name="twelfthPercentage"
+              id="twelfthPercentage"
+              placeholder="e.g. 88.5"
+              value={formData.twelfthPercentage}
+              onChange={handleInputChange}
+              className={`mt-1.5 ${getInputClass(formErrors.twelfthPercentage, 'bg-white')}`}
+            />
+            {formErrors.twelfthPercentage && (
+              <p className="mt-1 text-xs font-medium text-red-600">
+                {formErrors.twelfthPercentage}
+              </p>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (formData.selectedOption === 'Masters Degree') {
+      return (
+        <div className="mt-6 grid grid-cols-1 gap-5 rounded-2xl bg-sand-light/60 p-5 ring-1 ring-sand-border sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="ugCollege"
+              className="block text-sm font-semibold text-ink"
+            >
+              Undergraduate College <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="ugCollege"
+              id="ugCollege"
+              placeholder="College or university name"
+              value={formData.ugCollege}
+              onChange={handleInputChange}
+              className={`mt-1.5 ${getInputClass(formErrors.ugCollege, 'bg-white')}`}
+            />
+            {formErrors.ugCollege && (
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.ugCollege}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="ugBranch"
+              className="block text-sm font-semibold text-ink"
+            >
+              Undergraduate Stream <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="ugBranch"
+              id="ugBranch"
+              placeholder="e.g. Computer Science, B.Com"
+              value={formData.ugBranch}
+              onChange={handleInputChange}
+              className={`mt-1.5 ${getInputClass(formErrors.ugBranch, 'bg-white')}`}
+            />
+            {formErrors.ugBranch && (
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.ugBranch}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="ugPercentage"
+              className="block text-sm font-semibold text-ink"
+            >
+              Undergraduate Percentage <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              inputMode="decimal"
+              name="ugPercentage"
+              id="ugPercentage"
+              placeholder="e.g. 79.2"
+              value={formData.ugPercentage}
+              onChange={handleInputChange}
+              className={`mt-1.5 ${getInputClass(formErrors.ugPercentage, 'bg-white')}`}
+            />
+            {formErrors.ugPercentage && (
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.ugPercentage}</p>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (formData.selectedOption === 'Diploma') {
+      return (
+        <div className="mt-6 grid grid-cols-1 gap-5 rounded-2xl bg-sand-light/60 p-5 ring-1 ring-sand-border sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="tenthResult"
+              className="block text-sm font-semibold text-ink"
+            >
+              10th Result
+            </label>
+            <select
+              id="tenthResult"
+              name="tenthResult"
+              value={formData.tenthResult}
+              onChange={handleInputChange}
+              className={`mt-1.5 ${getInputClass(false, 'bg-white')}`}
+            >
+              <option value="pass">Pass</option>
+              <option value="fail">Fail</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="twelfthStatus"
+              className="block text-sm font-semibold text-ink"
+            >
+              12th Status
+            </label>
+            <select
+              id="twelfthStatus"
+              name="twelfthStatus"
+              value={formData.twelfthStatus}
+              onChange={handleInputChange}
+              className={`mt-1.5 ${getInputClass(false, 'bg-white')}`}
+            >
+              <option value="NA">Not Applicable</option>
+              <option value="pass">Pass</option>
+              <option value="fail">Fail</option>
+            </select>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
+  return (
+    <div className="overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-sand-border">
+      {/* Top accent strip */}
+      <div className="h-2 bg-gradient-to-r from-sand via-bronze to-sand" aria-hidden="true" />
+
+      <form onSubmit={handleSubmit} noValidate className="p-6 sm:p-8 lg:p-10">
+        <div className="mb-8 border-b border-sand pb-5">
+          <h3 className="font-display text-2xl text-ink sm:text-3xl">
+            Student Inquiry Form
+          </h3>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            Your future journey begins with a simple message. Fill in your details below.
+          </p>
+        </div>
+
+        {/* Basic fields */}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="name" className="block text-sm font-semibold text-ink">
+              Full Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="name"
+              id="name"
+              autoComplete="name"
+              placeholder="Enter your full name"
+              value={formData.name}
+              onChange={handleInputChange}
+              aria-invalid={Boolean(formErrors.name)}
+              className={`mt-1.5 ${getInputClass(formErrors.name)}`}
+            />
+            {formErrors.name && (
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.name}</p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="phoneNumber" className="block text-sm font-semibold text-ink">
+              Contact Number <span className="text-red-500">*</span>
+            </label>
+            <div className="relative mt-1.5 flex">
+              <span className="inline-flex items-center rounded-l-xl border border-r-0 border-sand-border bg-sand-light px-3 text-sm font-semibold text-bronze-dark">
+                +91
+              </span>
               <input
                 type="tel"
                 name="phoneNumber"
-                id="phone-number"
+                id="phoneNumber"
                 autoComplete="tel"
-                maxLength="10"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="10-digit mobile number"
                 value={formData.phoneNumber}
                 onChange={handleInputChange}
-                className=" block w-full rounded-md border-0 px-3.5 py-2 pl-20 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
+                aria-invalid={Boolean(formErrors.phoneNumber)}
+                className={`${getInputClass(formErrors.phoneNumber)} rounded-l-none`}
               />
             </div>
             {formErrors.phoneNumber && (
-              <p className="text-red-500 text-sm">{formErrors.phoneNumber}</p>
-            )}
-          </div>
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-semibold leading-6  text-black"
-            >
-              Email
-            </label>
-            <div className="mt-2.5">
-              <input
-                type="email"
-                name="email"
-                id="email"
-                autoComplete="email"
-                value={formData.email}
-                onChange={handleInputChange}
-                className=" block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-              />
-            </div>
-            {formErrors.email && (
-              <p className="text-red-500 text-sm">{formErrors.email}</p>
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.phoneNumber}</p>
             )}
           </div>
 
           <div>
-            <label
-              htmlFor="dateOfBirth"
-              className="block text-sm font-semibold leading-6  text-black"
-            >
-              Date of Birth
+            <label htmlFor="email" className="block text-sm font-semibold text-ink">
+              Email Address <span className="text-red-500">*</span>
             </label>
-            <div className="mt-2.5">
-              <input
-                type="date"
-                name="dateOfBirth"
-                id="date-of-birth"
-                value={formData.dateOfBirth}
-                onChange={handleInputChange}
-                max={
-                  new Date(
-                    new Date().setFullYear(new Date().getFullYear() - 10)
-                  )
-                    .toISOString()
-                    .split("T")[0]
-                } // Set the maximum date to 10 years ago
-                min="1920-01-01" // Set a reasonable minimum date, you can adjust it as needed
-                className=" block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-              />
-            </div>
-            {formErrors.dateOfBirth && (
-              <p className="text-red-500 text-sm">{formErrors.dateOfBirth}</p>
+            <input
+              type="email"
+              name="email"
+              id="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={formData.email}
+              onChange={handleInputChange}
+              aria-invalid={Boolean(formErrors.email)}
+              className={`mt-1.5 ${getInputClass(formErrors.email)}`}
+            />
+            {formErrors.email && (
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.email}</p>
             )}
           </div>
+
           <div>
-            <label className="block text-sm font-semibold leading-6  text-black">
-              Gender
+            <label htmlFor="dateOfBirth" className="block text-sm font-semibold text-ink">
+              Date of Birth <span className="text-red-500">*</span>
             </label>
-            <div className="mt-2.5">
-              <div>
-                <input
-                  type="radio"
-                  id="male"
-                  name="gender"
-                  value="male"
-                  checked={formData.gender === "male"}
-                  onChange={handleInputChange}
-                  className="mr-1"
-                />
-                <label htmlFor="male" className="text-sm  text-black">
-                  Male
-                </label>
-              </div>
-              <div>
-                <input
-                  type="radio"
-                  id="female"
-                  name="gender"
-                  value="female"
-                  checked={formData.gender === "female"}
-                  onChange={handleInputChange}
-                  className="mr-1"
-                />
-                <label htmlFor="female" className="text-sm  text-black">
-                  Female
-                </label>
-              </div>
+            <input
+              type="date"
+              name="dateOfBirth"
+              id="dateOfBirth"
+              value={formData.dateOfBirth}
+              onChange={handleInputChange}
+              max={getMaxDateOfBirth()}
+              min="1920-01-01"
+              aria-invalid={Boolean(formErrors.dateOfBirth)}
+              className={`mt-1.5 ${getInputClass(formErrors.dateOfBirth)}`}
+            />
+            {formErrors.dateOfBirth && (
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.dateOfBirth}</p>
+            )}
+          </div>
+
+          {/* Gender */}
+          <fieldset className="sm:col-span-2">
+            <legend className="block text-sm font-semibold text-ink">
+              Gender <span className="text-red-500">*</span>
+            </legend>
+            <div className="mt-2 flex flex-wrap gap-3">
+              {[
+                { value: 'male', label: 'Male' },
+                { value: 'female', label: 'Female' },
+                { value: 'other', label: 'Other' },
+              ].map((option) => {
+                const selected = formData.gender === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    htmlFor={`gender-${option.value}`}
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium ring-1 transition-all ${
+                      selected
+                        ? 'bg-sand text-ink ring-bronze-dark'
+                        : 'bg-sand-cream/50 text-ink-muted ring-sand-border hover:bg-sand-light hover:text-ink'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      id={`gender-${option.value}`}
+                      name="gender"
+                      value={option.value}
+                      checked={selected}
+                      onChange={handleInputChange}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`h-3.5 w-3.5 rounded-full border-2 flex items-center justify-center ${
+                        selected ? 'border-forest' : 'border-bronze/60'
+                      }`}
+                    >
+                      {selected && <span className="h-1.5 w-1.5 rounded-full bg-forest" />}
+                    </span>
+                    {option.label}
+                  </label>
+                );
+              })}
             </div>
             {formErrors.gender && (
-              <p className="text-red-500 text-sm">{formErrors.gender}</p>
+              <p className="mt-1.5 text-xs font-medium text-red-600">{formErrors.gender}</p>
             )}
-          </div>
+          </fieldset>
 
-          <div>
-            <label
-              htmlFor="address"
-              className="block text-sm font-semibold leading-6  text-black"
-            >
-              Address
+          {/* Address */}
+          <div className="sm:col-span-2">
+            <label htmlFor="address" className="block text-sm font-semibold text-ink">
+              Address <span className="text-red-500">*</span>
             </label>
-            <div className="mt-2.5">
-              <textarea
-                name="address"
-                id="address"
-                value={formData.address}
-                onChange={handleInputChange}
-                rows={4}
-                className=" block w-full rounded-md border-0 px-3.5 py-2 text-black-900 ring-1 ring-inset ring-black-300 placeholder:text-black-400 focus:ring-2 focus:ring-inset sm:text-sm sm:leading-6"
-              />
-            </div>
+            <textarea
+              name="address"
+              id="address"
+              rows={3}
+              placeholder="City, district, state, PIN code"
+              value={formData.address}
+              onChange={handleInputChange}
+              aria-invalid={Boolean(formErrors.address)}
+              className={`mt-1.5 resize-y ${getInputClass(formErrors.address)}`}
+            />
             {formErrors.address && (
-              <p className="text-red-500 text-sm">{formErrors.address}</p>
+              <p className="mt-1 text-xs font-medium text-red-600">{formErrors.address}</p>
             )}
           </div>
-
         </div>
-        <div>
-          <label
-            htmlFor="isPostgraduate"
-            className="mt-5 block text-sm font-semibold leading-6  text-black"
-          >
-            Looking For
-          </label>
-          <ul className="items-center w-full text-sm font-medium text-black-900 bg-white border border-black-200 rounded-lg sm:flex">
-            <li className="w-full border-b border-black-200 sm:border-b-0 sm:border-r dark:border-black-600">
-              <div className="flex items-center ps-3">
-                <input
-                  id="horizontal-list-radio-license"
-                  type="radio"
-                  value="Diploma"
-                  name="list-radio"
-                  onChange={handleOptionChange}
-                  className="w-4 h-4 text-blue-600 bg-black-100 border-black-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-black-700 dark:focus:ring-offset-black-700 focus:ring-2 dark:bg-black-600 dark:border-black-500"
-                />
-                <label
-                  htmlFor="horizontal-list-radio-license"
-                  className="w-full py-3 ms-2 text-sm font-medium text-black-900 dark:text-black-300"
-                >
-                  Diploma
-                </label>
-              </div>
-            </li>
 
-            <li className="w-full border-b border-black-200 sm:border-b-0 sm:border-r dark:border-black-600">
-              <div className="flex items-center ps-3">
-                <input
-                  id="horizontal-list-radio-license"
-                  type="radio"
-                  value="Bachelors Degree"
-                  name="list-radio"
-                  onChange={handleOptionChange}
-                  className="w-4 h-4 text-blue-600 bg-black-100 border-black-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-black-700 dark:focus:ring-offset-black-700 focus:ring-2 dark:bg-black-600 dark:border-black-500"
-                />
+        {/* Looking for */}
+        <fieldset className="mt-6">
+          <legend className="block text-sm font-semibold text-ink">
+            Looking For <span className="text-red-500">*</span>
+          </legend>
+          <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+            {PROGRAM_OPTIONS.map((option) => {
+              const selected = formData.selectedOption === option.value;
+              return (
                 <label
-                  htmlFor="horizontal-list-radio-license"
-                  className="w-full py-3 ms-2 text-sm font-medium text-black-900 dark:text-black-300"
+                  key={option.id}
+                  htmlFor={option.id}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold ring-1 transition-all duration-150 ${
+                    selected
+                      ? 'bg-sand text-ink shadow-sm ring-bronze-dark'
+                      : 'bg-sand-cream/50 text-ink-muted ring-sand-border hover:bg-sand-light hover:text-ink'
+                  }`}
                 >
-                  Bachelors Degree
+                  <input
+                    id={option.id}
+                    type="radio"
+                    value={option.value}
+                    name="selectedOption"
+                    checked={selected}
+                    onChange={() => handleOptionChange(option.value)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+                      selected ? 'border-forest' : 'border-bronze/60'
+                    }`}
+                  >
+                    {selected && <span className="h-2 w-2 rounded-full bg-forest" />}
+                  </span>
+                  <span>{option.value}</span>
                 </label>
-              </div>
-            </li>
-            <li className="w-full border-b border-black-200 sm:border-b-0 sm:border-r dark:border-black-600">
-              <div className="flex items-center ps-3">
-                <input
-                  id="horizontal-list-radio-license"
-                  type="radio"
-                  value="Masters Degree"
-                  name="list-radio"
-                  onChange={handleOptionChange}
-                  className="w-4 h-4 text-blue-600 bg-black-100 border-black-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-black-700 dark:focus:ring-offset-black-700 focus:ring-2 dark:bg-black-600 dark:border-black-500"
-                />
-                <label
-                  htmlFor="horizontal-list-radio-license"
-                  className="w-full py-3 ms-2 text-sm font-medium text-black-900 dark:text-black-300"
-                >
-                  Masters Degree
+              );
+            })}
+          </div>
+          {formErrors.selectedOption && (
+            <p className="mt-1.5 text-xs font-medium text-red-600">{formErrors.selectedOption}</p>
+          )}
+        </fieldset>
 
-                </label>
-              </div>
-            </li>
-            <li className="w-full border-b border-black-200 sm:border-b-0 sm:border-r dark:border-black-600">
-              <div className="flex items-center ps-3">
-                <input
-                  id="horizontal-list-radio-license"
-                  type="radio"
-                  value="Medical"
-                  name="list-radio"
-                  onChange={handleOptionChange}
-                  className="w-4 h-4 text-blue-600 bg-black-100 border-black-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-black-700 dark:focus:ring-offset-black-700 focus:ring-2 dark:bg-black-600 dark:border-black-500"
-                />
-                <label
-                  htmlFor="horizontal-list-radio-license"
-                  className="w-full py-3 ms-2 text-sm font-medium text-black-900 dark:text-black-300"
-                >
-                  Medical
-                </label>
-              </div>
-            </li>
-            <li className="w-full border-b border-black-200 sm:border-b-0 sm:border-r dark:border-black-600">
-              <div className="flex items-center ps-3">
-                <input
-                  id="horizontal-list-radio-license"
-                  type="radio"
-                  value="Engineering"
-                  name="list-radio"
-                  onChange={handleOptionChange}
-                  className="w-4 h-4 text-blue-600 bg-black-100 border-black-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-black-700 dark:focus:ring-offset-black-700 focus:ring-2 dark:bg-black-600 dark:border-black-500"
-                />
-                <label
-                  htmlFor="horizontal-list-radio-license"
-                  className="w-full py-3 ms-2 text-sm font-medium text-black-900 dark:text-black-300"
-                >
-                  Engineering
-                </label>
-              </div>
-            </li>
-          </ul>
-        </div>
-        {renderUGFields()}
+        {/* Conditional academic details */}
+        {renderConditionalFields()}
 
-        <div className="flex flex-col items-center mt-10">
+        {/* Submit */}
+        <div className="mt-8">
           <button
             type="submit"
-            className="block w-full rounded-md bg-[#8A826D] border px-3.5 py-2.5 text-center text-sm font-semibold text-white hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 hover:bg-[#e6d9b6] "
+            disabled={loading}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-bronze-dark px-6 py-3.5 text-sm font-semibold text-white shadow-card transition-all duration-200 hover:bg-forest-deep hover:shadow-glow focus:outline-none focus-visible:ring-2 focus-visible:ring-forest disabled:cursor-not-allowed disabled:opacity-70 sm:text-base"
           >
             {loading ? (
               <>
-                <span className="loading loading-spinner loading-mg"></span>
+                <span className="loading loading-spinner loading-sm" aria-hidden="true" />
+                Sending your inquiry...
               </>
             ) : (
-              'Send'
+              <>
+                Send Inquiry
+                <PaperAirplaneIcon className="h-4 w-4" aria-hidden="true" />
+              </>
             )}
           </button>
-          {successMessage && (
-            <div className="text-green-600 font-semibold mt-2">
-              {successMessage}
-            </div>
-          )}
 
-          {failureMessage && (
-            <div className="text-red-600 font-semibold mt-2">
-              {failureMessage}
+          {statusMessage && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`mt-4 flex items-start gap-2.5 rounded-xl p-4 text-sm font-medium ring-1 ${
+                statusMessage.type === 'success'
+                  ? 'bg-forest/10 text-forest-deep ring-forest/30'
+                  : 'bg-red-50 text-red-700 ring-red-200'
+              }`}
+            >
+              {statusMessage.type === 'success' ? (
+                <CheckCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden="true" />
+              ) : (
+                <ExclamationCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+              )}
+              <span>{statusMessage.text}</span>
             </div>
           )}
         </div>
@@ -645,5 +685,13 @@ function Form() {
     </div>
   );
 }
+
+Form.propTypes = {
+  preselectedProgram: PropTypes.string,
+};
+
+Form.defaultProps = {
+  preselectedProgram: '',
+};
 
 export default Form;
